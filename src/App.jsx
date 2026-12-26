@@ -22,7 +22,7 @@ function Tower({ position, height = 5, radius = 0.8 }) {
   )
 }
 
-function Academy({ lit, crystalFound, onCrystalFound }) {
+function Academy({ lit, crystalFound, portalEntered, onCrystalFound, onPortalEnter }) {
   const wandLight = useRef()
   const keys = useRef({})
   const direction = useRef(new THREE.Vector3())
@@ -61,7 +61,11 @@ function Academy({ lit, crystalFound, onCrystalFound }) {
         camera.position.y = 1.7
       }
     }
-    if (!crystalFound && keys.current.KeyE && camera.position.distanceTo(new THREE.Vector3(0, 1.35, -5)) < 2.7) onCrystalFound?.()
+    if (keys.current.KeyE && !keys.current._used) {
+      if (!crystalFound && camera.position.distanceTo(new THREE.Vector3(0, 1.35, -5)) < 2.7) { onCrystalFound?.(); keys.current._used = true }
+      else if (crystalFound && !portalEntered && camera.position.distanceTo(new THREE.Vector3(0, 1.7, -23)) < 3.2) { onPortalEnter?.(); keys.current._used = true }
+    }
+    if (!keys.current.KeyE) keys.current._used = false
     if (wandLight.current) {
       wandLight.current.position.copy(camera.position)
       wandLight.current.position.add(new THREE.Vector3(0, -0.22, 0))
@@ -113,7 +117,7 @@ function Academy({ lit, crystalFound, onCrystalFound }) {
           </mesh>
         </Float>
       ))}
-      <group position={[0, 0, -5]}>
+      {!crystalFound && <group position={[0, 0, -5]}>
         <Float speed={1.2} floatIntensity={0.3}>
           <mesh position={[0, 1.35, 0]}>
             <octahedronGeometry args={[0.42, 0]} />
@@ -125,7 +129,15 @@ function Academy({ lit, crystalFound, onCrystalFound }) {
           <cylinderGeometry args={[0.65, 0.85, 0.7, 8]} />
           <meshStandardMaterial color="#55516b" metalness={0.5} roughness={0.4} />
         </mesh>
-      </group>
+      </group>}
+      {crystalFound && !portalEntered && (
+        <group position={[0, 0, -23]}>
+          <mesh position={[0, 2.2, 0]}><torusGeometry args={[1.35, 0.16, 12, 48]} /><meshStandardMaterial color="#a9c5ff" emissive="#567bd9" emissiveIntensity={2.5} metalness={0.5} /></mesh>
+          <mesh position={[0, 2.2, 0]}><torusGeometry args={[0.95, 0.07, 10, 48]} /><meshBasicMaterial color="#f3d59a" /></mesh>
+          <pointLight position={[0, 2.2, 0]} intensity={18} distance={9} color="#8fb3ff" />
+          <Sparkles count={45} position={[0, 2.2, 0]} scale={[3, 4, 1]} color="#c6d6ff" size={3} />
+        </group>
+      )}
       <spotLight ref={wandLight} intensity={lit ? 42 : 0} distance={lit ? 18 : 0} angle={0.3} penumbra={0.65} color="#b9d7ff" />
       <PointerLockControls />
     </>
@@ -137,6 +149,7 @@ export default function App() {
   const [spell, setSpell] = useState(false)
   const [showHelp, setShowHelp] = useState(true)
   const [crystalFound, setCrystalFound] = useState(false)
+  const [portalEntered, setPortalEntered] = useState(false)
   useEffect(() => {
     const onKey = event => {
       if (event.code === 'KeyF' && !event.repeat) setSpell(value => !value)
@@ -147,7 +160,7 @@ export default function App() {
   return (
     <main className="game-shell">
       <Canvas shadows camera={{ position: [0, 1.7, 8], fov: 70 }} dpr={[1, 1.7]}>
-        <Academy lit={spell} crystalFound={crystalFound} onCrystalFound={() => setCrystalFound(true)} />
+        <Academy lit={spell} crystalFound={crystalFound} portalEntered={portalEntered} onCrystalFound={() => setCrystalFound(true)} onPortalEnter={() => setPortalEntered(true)} />
       </Canvas>
       <header className="topbar">
         <div className="brand-mark">✧</div>
@@ -168,7 +181,7 @@ export default function App() {
         <>
           <div className="crosshair">+</div>
           <div className="hud-left"><span className="status-dot" /> EXPLORATION MODE <small>• NIGHTFALL</small></div>
-          <div className="quest-card"><span>✧ FIRST QUEST</span><strong>{crystalFound ? "CRYSTAL RECOVERED" : "Find the lost crystal"}</strong><small>{crystalFound ? "A forgotten magic stirs..." : "Explore the courtyard · Press E near the crystal"}</small></div>
+          <div className="quest-card"><span>✧ FIRST QUEST</span><strong>{portalEntered ? "CHAPTER COMPLETE" : crystalFound ? "Enter the glowing portal" : "Find the lost crystal"}</strong><small>{portalEntered ? "Your journey into the academy begins." : crystalFound ? "Follow the blue ring · Press E to enter" : "Explore the courtyard · Press E near the crystal"}</small></div>
           <div className="spell-panel">
             <div className="spell-icon">✧</div>
             <div><strong>LUMOS</strong><small>LIGHT CHARM · F</small></div>
@@ -176,6 +189,7 @@ export default function App() {
           </div>
           {showHelp && <div className="help-card"><button className="close-help" onClick={() => setShowHelp(false)}>×</button><strong>YOUR FIRST STEPS</strong><p><kbd>W A S D</kbd> Move around</p><p><kbd>MOUSE</kbd> Look around</p><p><kbd>F</kbd> Cast Lumos</p><p><kbd>E</kbd> Collect nearby crystal</p><p><kbd>ESC</kbd> Release cursor</p><small>Click inside the world to begin looking around. Find the glowing crystal in the courtyard.</small></div>}
           <button className="help-toggle" onClick={() => setShowHelp(value => !value)}>?</button>
+          {portalEntered && <div className="chapter-toast"><strong>✦ CHAPTER I COMPLETE ✦</strong><p>The academy doors open before you...</p><button onClick={() => { setPortalEntered(false); setCrystalFound(false); setStarted(false) }}>PLAY AGAIN</button></div>}
           <div className="bottom-label">THE OLD COURTYARD <span>—</span> 001</div>
         </>
       )}
