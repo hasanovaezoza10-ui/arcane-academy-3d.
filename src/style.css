@@ -10,3 +10,31 @@
 @media(max-width:650px){.topbar{padding:18px}.chapter{display:none}.intro-card{left:50%;transform:translate(-50%,-43%);padding:27px;width:min(400px,88vw)}.help-card{top:85px;right:15px}.spell-panel{right:15px;bottom:65px}.hud-left{left:15px;bottom:25px}.bottom-label{display:none}}
 
 .quest-card{position:absolute;z-index:3;left:35px;top:112px;display:flex;flex-direction:column;gap:7px;max-width:260px;padding:14px 17px;background:#0b1222d9;border:1px solid #bda36a66;backdrop-filter:blur(12px)}.quest-card span{font-size:8px;letter-spacing:2px;color:#d8bd82}.quest-card strong{font:600 12px 'Cinzel';letter-spacing:1px;color:#f1e8d6}.quest-card small{font-size:9px;line-height:1.5;color:#9ca7bb}@media(max-width:650px){.quest-card{left:15px;top:85px;max-width:190px;padding:10px 12px}.help-card{top:175px}}
+
+
+.chapter-toast {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, calc(100vw - 40px));
+  padding: 28px;
+  text-align: center;
+  color: #f4e7c8;
+  background: rgba(10, 14, 30, 0.94);
+  border: 1px solid rgba(184, 202, 255, 0.55);
+  box-shadow: 0 0 55px rgba(102, 139, 255, 0.28);
+  backdrop-filter: blur(14px);
+}
+.chapter-toast strong { letter-spacing: .18em; color: #c9d8ff; font-size: 12px; }
+.chapter-toast p { color: #c2c6d5; margin: 14px 0 20px; font-size: 13px; }
+.chapter-toast button {
+  border: 1px solid #a9bfff;
+  background: transparent;
+  color: #f4e7c8;
+  padding: 10px 18px;
+  letter-spacing: .12em;
+  cursor: pointer;
+}
+.chapter-toast button:hover { background: rgba(169, 191, 255, .15); }
