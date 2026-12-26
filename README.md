@@ -13,7 +13,7 @@ Open the local URL printed by Vite.
 
 ## Controls
 
-- **W A S D** — move
+- **W A S D** or arrow keys — move around the courtyard
 - **Mouse** — look around (click the 3D scene first)
 - **F** — cast / dismiss Lumos
 - **ESC** — release the mouse cursor
@@ -21,10 +21,11 @@ Open the local URL printed by Vite.
 ## Current prototype
 
 - Night-time academy courtyard with towers, glowing windows, stars and magical particles
-- First-person pointer-lock camera
-- Lumos wand-light toggle
-- Intro screen and exploration HUD
+- First-person pointer-lock camera with movement and courtyard boundaries
+- Directional Lumos light that follows the camera
+- Glowing crystal landmark in the courtyard
+- Intro screen, exploration HUD and control guide
 
 ## Next ideas
 
-Add collision and world boundaries, sound design, collectible spell pages, NPCs, quests, and additional spells.
+Add collision-aware paths, an interactable crystal quest, sound design, NPCs, and additional spells.
