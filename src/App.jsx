@@ -22,18 +22,49 @@ function Tower({ position, height = 5, radius = 0.8 }) {
   )
 }
 
-function Academy() {
+function Academy({ lit }) {
   const wandLight = useRef()
-  const [lit, setLit] = useState(false)
+  const keys = useRef({})
+  const direction = useRef(new THREE.Vector3())
+  const right = useRef(new THREE.Vector3())
+  const forward = useRef(new THREE.Vector3())
   useEffect(() => {
-    const onKey = (e) => { if (e.code === 'KeyF') setLit(v => !v) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const down = (event) => { keys.current[event.code] = true }
+    const up = (event) => { keys.current[event.code] = false }
+    const clear = () => { keys.current = {} }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', clear)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', clear)
+    }
   }, [])
-  useFrame(({ camera }) => {
+  useFrame(({ camera }, delta) => {
+    if (document.pointerLockElement) {
+      const k = keys.current
+      const move = new THREE.Vector3()
+      camera.getWorldDirection(direction.current)
+      direction.current.y = 0
+      direction.current.normalize()
+      right.current.crossVectors(direction.current, camera.up).normalize()
+      if (k.KeyW || k.ArrowUp) move.add(direction.current)
+      if (k.KeyS || k.ArrowDown) move.sub(direction.current)
+      if (k.KeyD || k.ArrowRight) move.add(right.current)
+      if (k.KeyA || k.ArrowLeft) move.sub(right.current)
+      if (move.lengthSq() > 0) {
+        move.normalize().multiplyScalar(7 * Math.min(delta, 0.05))
+        camera.position.add(move)
+        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -15, 15)
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -28, 12)
+        camera.position.y = 1.7
+      }
+    }
     if (wandLight.current) {
       wandLight.current.position.copy(camera.position)
-      wandLight.current.position.add(new THREE.Vector3(0, -0.25, 0))
+      wandLight.current.position.add(new THREE.Vector3(0, -0.22, 0))
+      wandLight.current.quaternion.copy(camera.quaternion)
     }
   })
   return (
@@ -49,7 +80,7 @@ function Academy() {
         <planeGeometry args={[180, 180]} />
         <meshStandardMaterial color="#151c2a" roughness={0.96} />
       </mesh>
-      <gridHelper args={[100, 50, '#303b57', '#202a40']} position={[0, 0, 0]} />
+      <gridHelper args={[100, 50, '#303b57', '#202a40']} />
       <group position={[0, 0, -12]}>
         <mesh position={[0, 3.5, 0]} castShadow>
           <boxGeometry args={[12, 7, 3]} />
@@ -67,7 +98,7 @@ function Academy() {
           </mesh>
         ))}
       </group>
-      {[-1, 1].map((side) => (
+      {[-1, 1].map(side => (
         <group key={side} position={[side * 8, 0, -7]}>
           <Tower position={[0, 0, 0]} height={4.5} radius={0.7} />
           <pointLight position={[0, 3.5, 1]} intensity={5} distance={8} color="#f4b95e" />
@@ -81,7 +112,20 @@ function Academy() {
           </mesh>
         </Float>
       ))}
-      <spotLight ref={wandLight} intensity={lit ? 45 : 0} distance={lit ? 18 : 0} angle={0.28} penumbra={0.6} color="#b9d7ff" />
+      <group position={[0, 0, -5]}>
+        <Float speed={1.2} floatIntensity={0.3}>
+          <mesh position={[0, 1.35, 0]}>
+            <octahedronGeometry args={[0.42, 0]} />
+            <meshStandardMaterial color="#a9c5ff" emissive="#567bd9" emissiveIntensity={2.2} metalness={0.65} roughness={0.2} />
+          </mesh>
+          <pointLight position={[0, 1.4, 0]} intensity={8} distance={5} color="#8fb3ff" />
+        </Float>
+        <mesh position={[0, 0.35, 0]}>
+          <cylinderGeometry args={[0.65, 0.85, 0.7, 8]} />
+          <meshStandardMaterial color="#55516b" metalness={0.5} roughness={0.4} />
+        </mesh>
+      </group>
+      <spotLight ref={wandLight} intensity={lit ? 42 : 0} distance={lit ? 18 : 0} angle={0.3} penumbra={0.65} color="#b9d7ff" />
       <PointerLockControls />
     </>
   )
@@ -91,14 +135,17 @@ export default function App() {
   const [started, setStarted] = useState(false)
   const [spell, setSpell] = useState(false)
   const [showHelp, setShowHelp] = useState(true)
-  const toggleSpell = () => {
-    setSpell(v => !v)
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' }))
-  }
+  useEffect(() => {
+    const onKey = event => {
+      if (event.code === 'KeyF' && !event.repeat) setSpell(value => !value)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   return (
     <main className="game-shell">
       <Canvas shadows camera={{ position: [0, 1.7, 8], fov: 70 }} dpr={[1, 1.7]}>
-        <Academy />
+        <Academy lit={spell} />
       </Canvas>
       <header className="topbar">
         <div className="brand-mark">✧</div>
@@ -122,10 +169,10 @@ export default function App() {
           <div className="spell-panel">
             <div className="spell-icon">✧</div>
             <div><strong>LUMOS</strong><small>LIGHT CHARM · F</small></div>
-            <button onClick={toggleSpell} className={spell ? 'spell-button active' : 'spell-button'}>{spell ? 'ON' : 'CAST'}</button>
+            <button onClick={() => setSpell(value => !value)} className={spell ? 'spell-button active' : 'spell-button'}>{spell ? 'ON' : 'CAST'}</button>
           </div>
-          {showHelp && <div className="help-card"><button className="close-help" onClick={() => setShowHelp(false)}>×</button><strong>YOUR FIRST STEPS</strong><p><kbd>W A S D</kbd> Move around</p><p><kbd>MOUSE</kbd> Look around</p><p><kbd>F</kbd> Cast Lumos</p><p><kbd>ESC</kbd> Release cursor</p><small>Click inside the world to begin looking around.</small></div>}
-          <button className="help-toggle" onClick={() => setShowHelp(v => !v)}>?</button>
+          {showHelp && <div className="help-card"><button className="close-help" onClick={() => setShowHelp(false)}>×</button><strong>YOUR FIRST STEPS</strong><p><kbd>W A S D</kbd> Move around</p><p><kbd>MOUSE</kbd> Look around</p><p><kbd>F</kbd> Cast Lumos</p><p><kbd>ESC</kbd> Release cursor</p><small>Click inside the world to begin looking around. Find the glowing crystal in the courtyard.</small></div>}
+          <button className="help-toggle" onClick={() => setShowHelp(value => !value)}>?</button>
           <div className="bottom-label">THE OLD COURTYARD <span>—</span> 001</div>
         </>
       )}
