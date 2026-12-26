@@ -22,7 +22,7 @@ function Tower({ position, height = 5, radius = 0.8 }) {
   )
 }
 
-function Academy({ lit }) {
+function Academy({ lit, crystalFound, onCrystalFound }) {
   const wandLight = useRef()
   const keys = useRef({})
   const direction = useRef(new THREE.Vector3())
@@ -61,6 +61,7 @@ function Academy({ lit }) {
         camera.position.y = 1.7
       }
     }
+    if (!crystalFound && keys.current.KeyE && camera.position.distanceTo(new THREE.Vector3(0, 1.35, -5)) < 2.7) onCrystalFound?.()
     if (wandLight.current) {
       wandLight.current.position.copy(camera.position)
       wandLight.current.position.add(new THREE.Vector3(0, -0.22, 0))
@@ -135,6 +136,7 @@ export default function App() {
   const [started, setStarted] = useState(false)
   const [spell, setSpell] = useState(false)
   const [showHelp, setShowHelp] = useState(true)
+  const [crystalFound, setCrystalFound] = useState(false)
   useEffect(() => {
     const onKey = event => {
       if (event.code === 'KeyF' && !event.repeat) setSpell(value => !value)
@@ -145,7 +147,7 @@ export default function App() {
   return (
     <main className="game-shell">
       <Canvas shadows camera={{ position: [0, 1.7, 8], fov: 70 }} dpr={[1, 1.7]}>
-        <Academy lit={spell} />
+        <Academy lit={spell} crystalFound={crystalFound} onCrystalFound={() => setCrystalFound(true)} />
       </Canvas>
       <header className="topbar">
         <div className="brand-mark">✧</div>
@@ -166,12 +168,13 @@ export default function App() {
         <>
           <div className="crosshair">+</div>
           <div className="hud-left"><span className="status-dot" /> EXPLORATION MODE <small>• NIGHTFALL</small></div>
+          <div className="quest-card"><span>✧ FIRST QUEST</span><strong>{crystalFound ? "CRYSTAL RECOVERED" : "Find the lost crystal"}</strong><small>{crystalFound ? "A forgotten magic stirs..." : "Explore the courtyard · Press E near the crystal"}</small></div>
           <div className="spell-panel">
             <div className="spell-icon">✧</div>
             <div><strong>LUMOS</strong><small>LIGHT CHARM · F</small></div>
             <button onClick={() => setSpell(value => !value)} className={spell ? 'spell-button active' : 'spell-button'}>{spell ? 'ON' : 'CAST'}</button>
           </div>
-          {showHelp && <div className="help-card"><button className="close-help" onClick={() => setShowHelp(false)}>×</button><strong>YOUR FIRST STEPS</strong><p><kbd>W A S D</kbd> Move around</p><p><kbd>MOUSE</kbd> Look around</p><p><kbd>F</kbd> Cast Lumos</p><p><kbd>ESC</kbd> Release cursor</p><small>Click inside the world to begin looking around. Find the glowing crystal in the courtyard.</small></div>}
+          {showHelp && <div className="help-card"><button className="close-help" onClick={() => setShowHelp(false)}>×</button><strong>YOUR FIRST STEPS</strong><p><kbd>W A S D</kbd> Move around</p><p><kbd>MOUSE</kbd> Look around</p><p><kbd>F</kbd> Cast Lumos</p><p><kbd>E</kbd> Collect nearby crystal</p><p><kbd>ESC</kbd> Release cursor</p><small>Click inside the world to begin looking around. Find the glowing crystal in the courtyard.</small></div>}
           <button className="help-toggle" onClick={() => setShowHelp(value => !value)}>?</button>
           <div className="bottom-label">THE OLD COURTYARD <span>—</span> 001</div>
         </>
